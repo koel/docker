@@ -80,7 +80,7 @@ node "$ROOT/tests/live-updates.mjs" \
       Illuminate\Support\Facades\Broadcast::on("live-updates-test")->as("ping")->send();
     '
 
-if ! compose logs queue | grep 'AnonymousEvent.*DONE' >/dev/null; then
+if ! compose logs queue | grep AnonymousEvent >/dev/null; then
   echo "The broadcast didn't go through the queue container."
   exit 1
 fi

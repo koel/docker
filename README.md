@@ -138,7 +138,11 @@ proxy_set_header Upgrade $http_upgrade;
 proxy_set_header Connection "upgrade";
 ```
 
-You can run `queue` without Reverb, but Reverb needs `queue`: with live updates on, Koel hands uploads and other jobs to the queue. To use neither, leave out the `queue`, `reverb` and `redis` services, the `artifacts`, `cache` and `redis_data` volumes and their settings, and Koel runs jobs right away as before.
+You can run `queue` without Reverb, but Reverb needs `queue`: with live updates on, Koel hands uploads and other jobs to the queue. To use neither, remove these from the compose file, and Koel runs jobs right away as before:
+
+* the `queue`, `reverb` and `redis` services, and `redis` under `depends_on`
+* the `artifacts`, `cache` and `redis_data` volumes, also where they are mounted
+* the `QUEUE_CONNECTION`, `REDIS_HOST`, `BROADCAST_CONNECTION`, `REVERB_*` and `ARTIFACTS_PATH` settings
 
 ## Managing Music
 
