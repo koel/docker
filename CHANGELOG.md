@@ -7,7 +7,7 @@ Since this docker image only has one tag which is `latest`, there are no version
 
 ## Unreleased
 ### Added
-- The compose files now run background jobs on Redis and [Reverb](https://reverb.laravel.com) for live updates and the remote controller, each in its own container from the same image (`command: queue`, `command: reverb`). Koel and the queue share a new `artifacts` volume. See [Background jobs and live updates](README.md#background-jobs-and-live-updates). Existing setups keep working as they are.
+- The compose files now run background jobs on Redis and [Reverb](https://reverb.laravel.com) for live updates and the remote controller, each in its own container from the same image (`command: queue`, `command: reverb`). Koel and the queue share new `artifacts` and `cache` volumes. If you update your copy of these files, fill in the new `<reverb_app_key>` and `<reverb_app_secret>`. See [Background jobs and live updates](README.md#background-jobs-and-live-updates). Existing setups keep working as they are.
 - The image now includes the `redis` PHP extension, and Apache forwards `/app/` and `/apps/` to a `reverb` container when there is one. The `pcntl` extension is included too, but only the `queue` and `reverb` containers load it.
 
 ## 2026-12-26

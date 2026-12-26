@@ -26,6 +26,7 @@ x-koel: &koel
     - image_storage:/var/www/html/storage/app/public/images
     - search_index:/var/www/html/storage/search-indexes
     - artifacts:/var/www/html/storage/app/artifacts
+    - cache:/var/www/html/storage/framework/cache/data
     - type: bind
       source: ./.env
       target: /var/www/html/.env
@@ -37,9 +38,16 @@ services:
     <<: *koel
     ports:
       - 80:80
+    healthcheck:
+      interval: 30s
+      start_period: 5m
 
   queue:
     <<: *koel
+    # Koel may still have to write APP_KEY to .env, and the process only reads it when it starts.
+    depends_on: &after-koel
+      koel:
+        condition: service_healthy
     command: queue
     restart: unless-stopped
     # The image's stop signal suits Apache. PHP stops on SIGTERM.
@@ -55,6 +63,7 @@ services:
 
   reverb:
     <<: *koel
+    depends_on: *after-koel
     command: reverb
     restart: unless-stopped
     stop_signal: SIGTERM
@@ -90,6 +99,8 @@ volumes:
   search_index:
     driver: local
   artifacts:
+    driver: local
+  cache:
     driver: local
   redis_data:
     driver: local

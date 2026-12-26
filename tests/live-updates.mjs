@@ -22,7 +22,7 @@ socket.onmessage = ({ data }) => {
   }
 
   if (message.event === 'pusher_internal:subscription_succeeded') {
-    execFileSync(sendCommand[0], sendCommand.slice(1), { stdio: 'inherit' })
+    execFileSync(sendCommand[0], sendCommand.slice(1), { stdio: 'inherit', timeout: 30_000 })
   }
 
   if (message.event === event) {

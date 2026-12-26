@@ -13,13 +13,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK_DIR="$(mktemp -d)"
 COMPOSE_FILE="$WORK_DIR/compose.yml"
 
-if ! docker run --rm --entrypoint php "$IMAGE" artisan list --raw | grep '^reverb:start' >/dev/null; then
-  echo "::warning::The Koel version in $IMAGE doesn't include Reverb. Skipping the compose stack test."
-  exit 0
-fi
-
 compose() {
-  docker compose -p koel-compose-test --project-directory "$ROOT" -f "$COMPOSE_FILE" "$@"
+  docker compose -p koel-compose-test --project-directory "$WORK_DIR" -f "$COMPOSE_FILE" "$@"
 }
 
 query_database() {
@@ -50,25 +45,12 @@ sed \
   -e "s|<koel_password>|koel-password|; s|<root_password>|root-password|" \
   -e "s|<reverb_app_key>|test-key|; s|<reverb_app_secret>|test-secret|" \
   "$ROOT/docker-compose.$DATABASE.yml" \
-  | awk -v key="base64:$(openssl rand -base64 32)" '{ print } /^  environment: &koel-environment$/ { print "    APP_KEY: " key }' \
   > "$COMPOSE_FILE"
 
+touch "$WORK_DIR/.env"
+chmod 666 "$WORK_DIR/.env"
+
 compose up -d --quiet-pull
-
-echo "Waiting for the database..."
-for _ in $(seq 1 60); do
-  query_database 'SELECT 1' >/dev/null 2>&1 && break
-  sleep 2
-done
-
-# Koel may have tried its migrations before the database accepted connections.
-compose restart koel >/dev/null
-
-echo "Waiting for Koel..."
-for _ in $(seq 1 60); do
-  [[ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/")" == 200 ]] && break
-  sleep 2
-done
 
 for service in queue reverb; do
   healthcheck="$(docker inspect -f '{{json .Config.Healthcheck.Test}}' "$(compose ps -q "$service")")"
@@ -79,10 +61,15 @@ for service in queue reverb; do
   fi
 done
 
+for _ in $(seq 1 30); do
+  compose exec -T reverb curl -s -o /dev/null http://localhost:8080 && break
+  sleep 1
+done
+
 node "$ROOT/tests/live-updates.mjs" \
   "ws://localhost:$PORT/app/test-key?protocol=7&client=js&version=8.4.0" \
   live-updates-test ping \
-  docker compose -p koel-compose-test --project-directory "$ROOT" -f "$COMPOSE_FILE" \
+  docker compose -p koel-compose-test --project-directory "$WORK_DIR" -f "$COMPOSE_FILE" \
     exec -T -u www-data koel php -r '
       require "vendor/autoload.php";
       $app = require "bootstrap/app.php";
@@ -90,12 +77,41 @@ node "$ROOT/tests/live-updates.mjs" \
       Illuminate\Support\Facades\Broadcast::on("live-updates-test")->as("ping")->send();
     '
 
-if ! compose logs queue | grep -q 'AnonymousEvent.*DONE'; then
+if ! compose logs queue | grep 'AnonymousEvent.*DONE' >/dev/null; then
   echo "The broadcast didn't go through the queue container."
   exit 1
 fi
 
-echo "Live updates work. Uploading a song..."
+echo "Live updates work."
+
+compose exec -T -u www-data koel sh -c 'cat > /tmp/shared-state.php && php /tmp/shared-state.php' <<'PHP'
+<?php
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+
+chdir('/var/www/html');
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+$secret = Crypt::encryptString('shared');
+dispatch(static function () use ($secret): void {
+    Cache::put('compose-test', Crypt::decryptString($secret), 60);
+});
+
+for ($i = 0; $i < 30; $i++) {
+    if (Cache::get('compose-test') === 'shared') {
+        exit(0);
+    }
+
+    sleep(1);
+}
+
+echo "Koel and the queue container don't share APP_KEY and the cache.\n";
+exit(1);
+PHP
+
+echo "Koel and the queue share APP_KEY and the cache. Uploading a song..."
 
 upload_status="$(compose exec -T -u www-data koel sh -s <<'UPLOAD'
 set -e

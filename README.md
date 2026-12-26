@@ -126,9 +126,9 @@ The compose files run two extra containers from the same image next to Koel:
 
 If you set these containers up yourself, give `queue` and `reverb` the stop signal `SIGTERM` (`stop_signal: SIGTERM` in compose). The image's default stop signal is for Apache, so they would only stop when Docker kills them.
 
-Both need the same configuration as Koel. The compose files share it through the `x-koel` block, so put your settings there, including `APP_KEY` (see [Preserving `APP_KEY`](#preserving-app_key)). If you mount a `.env` file instead, mount it into all three containers.
+Both need the same configuration as Koel. The compose files share it through the `x-koel` block, so put your settings there. They also mount the same `.env` into all three, so that they use the same `APP_KEY`, and start `queue` and `reverb` only when Koel is ready, because Koel may first have to write `APP_KEY` to `.env`. If you change `.env` later, restart all three.
 
-Koel and `queue` also share the `artifacts` volume through `ARTIFACTS_PATH`, because jobs pick up files that Koel saved, such as uploads. The `queue` container sends live updates straight to `reverb`, so it sets its own `REVERB_HOST`, `REVERB_PORT` and `REVERB_SCHEME`.
+Koel and `queue` also share the `artifacts` volume through `ARTIFACTS_PATH`, because jobs pick up files that Koel saved, such as uploads, and the `cache` volume, so that Koel notices what a job changed. The `queue` container sends live updates straight to `reverb`, so it sets its own `REVERB_HOST`, `REVERB_PORT` and `REVERB_SCHEME`.
 
 For Reverb, fill in `REVERB_APP_KEY` and `REVERB_APP_SECRET` with random strings, and set `REVERB_HOST`, `REVERB_PORT` and `REVERB_SCHEME` to the address you open Koel at, e.g. `koel.example.com`, `443` and `https` behind an HTTPS reverse proxy. The reverse proxy must pass WebSocket connections on. Caddy and Traefik do this on their own. For nginx, add this to the `location` block that proxies Koel:
 
@@ -138,7 +138,7 @@ proxy_set_header Upgrade $http_upgrade;
 proxy_set_header Connection "upgrade";
 ```
 
-You can run `queue` without Reverb, but Reverb needs `queue`: with live updates on, Koel hands uploads and other jobs to the queue. To use neither, leave out the `queue`, `reverb` and `redis` services, the `artifacts` and `redis_data` volumes and their settings, and Koel runs jobs right away as before.
+You can run `queue` without Reverb, but Reverb needs `queue`: with live updates on, Koel hands uploads and other jobs to the queue. To use neither, leave out the `queue`, `reverb` and `redis` services, the `artifacts`, `cache` and `redis_data` volumes and their settings, and Koel runs jobs right away as before.
 
 ## Managing Music
 
@@ -156,6 +156,7 @@ docker exec --user www-data <koel_container> php artisan koel:sync
 | `/var/www/html/storage/app/public/images` | Uploaded images (album art, user avatars, etc.). |
 | `/var/www/html/storage/search-indexes` | Search indexes for songs, albums, and artists. |
 | `/var/www/html/storage/app/artifacts` | Uploads in progress, transcodes and other files that Koel and the `queue` container share. Used when `ARTIFACTS_PATH` points here, as in the compose files. |
+| `/var/www/html/storage/framework/cache/data` | Koel's cache. Only needs a volume when you run the `queue` container. |
 
 ## Ports
 
