@@ -21,6 +21,9 @@ A Docker image with only the bare essentials needed to run [Koel]. It includes A
 # Keeps APP_KEY when the container is recreated
 touch .env
 
+# On Linux: let the container write to .env, and keep other users out
+sudo chgrp 33 .env && chmod 660 .env
+
 # For MariaDB/MySQL
 docker compose -f docker-compose.mysql.yml up -d
 
@@ -33,6 +36,8 @@ If you already run Koel from an older copy of these files, copy `.env` out of th
 ```bash
 docker compose -f docker-compose.mysql.yml cp koel:/var/www/html/.env .env
 ```
+
+On Linux, then run the `chgrp` and `chmod` command above. If you set `APP_KEY` in the compose file instead, there is no `.env` to copy: run `touch .env` and keep your `APP_KEY` in the new compose file.
 
 ## Initial Setup
 

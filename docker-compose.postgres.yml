@@ -2,7 +2,8 @@ services:
   koel:
     image: phanan/koel
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     ports:
       - 80:80
     environment:
@@ -30,6 +31,10 @@ services:
       - POSTGRES_DB=koel
       - POSTGRES_USER=koel
       - POSTGRES_PASSWORD=<koel_password>
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U koel
+      interval: 5s
+      start_period: 5m
 
 volumes:
   db:

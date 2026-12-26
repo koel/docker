@@ -20,7 +20,6 @@ services:
       - image_storage:/var/www/html/storage/app/public/images
       - search_index:/var/www/html/storage/search-indexes
       - ./.env.koel:/var/www/html/.env
-      - ./sql:/docker-entrypoint-initdb.d
 
   database:
     image: mariadb:10.11
