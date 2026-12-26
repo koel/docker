@@ -76,6 +76,10 @@ You can also update the email and password via the web interface after logging i
 
 ```bash
 touch .env
+
+# On Linux: let the container write to .env, and keep other users out
+sudo chgrp 33 .env && chmod 660 .env
+
 docker run -d --name koel \
     -p 80:80 \
     --mount type=bind,source="$(pwd)"/.env,target=/var/www/html/.env \
