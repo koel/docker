@@ -10,6 +10,9 @@ Since this docker image only has one tag which is `latest`, there are no version
 - The compose files now run background jobs on Redis and [Reverb](https://reverb.laravel.com) for live updates and the remote controller, each in its own container from the same image (`command: queue`, `command: reverb`). Koel and the queue share new `artifacts` and `cache` volumes. If you update your copy of these files, fill in the new `<reverb_app_key>` and `<reverb_app_secret>`. See [Background jobs and live updates](README.md#background-jobs-and-live-updates). Existing setups keep working as they are.
 - The image now includes the `redis` PHP extension, and Apache forwards `/app/` and `/apps/` to a `reverb` container when there is one. The `pcntl` extension is included too, but only the `queue` and `reverb` containers load it.
 
+### Fixed
+- On Linux, Koel can now write to a mounted `.env` that belongs to your own user. Before, it couldn't save `APP_KEY` there and stopped, even with the right group and permissions.
+
 ## 2026-12-26
 ### Fixed
 - The Docker Compose files now keep `.env`, and with it `APP_KEY`, when the container is recreated. Before, recreating the container or updating the image made a new `APP_KEY`, and Koel failed with "The MAC is invalid" (koel/koel#3140). Run `touch .env` next to the compose file before the first `docker compose up`; on Linux, also run `sudo chgrp 33 .env && chmod 660 .env` so that the container can write to it. If Koel already runs from an older copy of these files, first copy its `.env` out with `docker compose -f docker-compose.mysql.yml cp koel:/var/www/html/.env .env` (or the PostgreSQL file). If you set `APP_KEY` in the compose file instead, keep it there and just create an empty `.env`. If you already hit the error, look for the old `APP_KEY` in a backup or an old container and put it back in `.env`, or in the compose file if you set it there. Only if it is lost, start again with an empty database.

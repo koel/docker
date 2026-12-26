@@ -30,7 +30,10 @@ cleanup() {
 
   if [[ $status -ne 0 ]]; then
     compose logs koel queue reverb || true
-    compose exec -T queue sh -c 'tail -n 40 storage/logs/laravel.log' || true
+
+    for service in koel queue; do
+      compose cp "$service:/var/www/html/storage/logs/laravel.log" - | tar -xO | tail -n 40 || true
+    done
   fi
 
   compose down -v --remove-orphans >/dev/null 2>&1 || true

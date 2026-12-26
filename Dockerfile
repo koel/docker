@@ -113,7 +113,10 @@ RUN cp -R /tmp/koel/. /var/www/html \
   # release runner built it at, which resolves nowhere here and leaves koel unable to read
   # or write uploaded images. Replace it with a relative link to the same target.
   && ln -sfn ../storage/app/public /var/www/html/public/storage \
-  && chown -R www-data:www-data /var/www/html
+  && chown -R www-data:www-data /var/www/html \
+  # The base image sets the sticky bit here. With it, Linux doesn't let www-data write to a mounted
+  # .env that another user owns, even when the file's permissions allow it (fs.protected_regular).
+  && chmod -t /var/www/html
 
 # Volumes for the music files, image storage, and search index
 # This declaration must be AFTER creating the folders and setting their permissions
