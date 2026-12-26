@@ -18,11 +18,20 @@ A Docker image with only the bare essentials needed to run [Koel]. It includes A
 [Docker Compose][docker-compose] is the easiest way to get started. Clone this repository, pick a compose file for your preferred database, update the passwords, and run:
 
 ```bash
+# Keeps APP_KEY when the container is recreated
+touch .env
+
 # For MariaDB/MySQL
 docker compose -f docker-compose.mysql.yml up -d
 
 # For PostgreSQL
 docker compose -f docker-compose.postgres.yml up -d
+```
+
+If you already run Koel from an older copy of these files, copy `.env` out of the running container before you update them, or Koel gets a new `APP_KEY` and can't read its encrypted data anymore:
+
+```bash
+docker compose -f docker-compose.mysql.yml cp koel:/var/www/html/.env .env
 ```
 
 ## Initial Setup

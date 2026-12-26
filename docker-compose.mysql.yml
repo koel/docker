@@ -15,7 +15,11 @@ services:
       - music:/music
       - image_storage:/var/www/html/storage/app/public/images
       - search_index:/var/www/html/storage/search-indexes
-      - ./sql:/docker-entrypoint-initdb.d
+      - type: bind
+        source: ./.env
+        target: /var/www/html/.env
+        bind:
+          create_host_path: false
 
   database:
     image: mariadb:10.11

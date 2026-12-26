@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Since this docker image only has one tag which is `latest`, there are no versions. However we'll write changes with the date at which they occured.
 
+## 2026-12-26
+### Fixed
+- The Docker Compose files now keep `.env`, and with it `APP_KEY`, when the container is recreated. Before, recreating the container or updating the image made a new `APP_KEY`, and Koel failed with "The MAC is invalid" (koel/koel#3140). Run `touch .env` next to the compose file before the first `docker compose up`. If Koel already runs from an older copy of these files, first copy its `.env` out with `docker compose -f docker-compose.mysql.yml cp koel:/var/www/html/.env .env` (or the PostgreSQL file). If you already hit the error, the data encrypted with the old key can't be read: start again with an empty database.
+
 ## 2026-10-28
 ### Fixed
 - Database migrations now run on container start when Koel is configured through environment variables (with `APP_KEY` set) instead of a mounted `.env` file. Before, the start-up script skipped them, so upgrading could leave the database out of date and Koel showing a 500 error (koel/koel#3040).
