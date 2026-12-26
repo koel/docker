@@ -2,7 +2,8 @@ services:
   koel:
     image: phanan/koel
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     ports:
       - 80:80
     environment:
@@ -15,7 +16,11 @@ services:
       - music:/music
       - image_storage:/var/www/html/storage/app/public/images
       - search_index:/var/www/html/storage/search-indexes
-      - ./sql:/docker-entrypoint-initdb.d
+      - type: bind
+        source: ./.env
+        target: /var/www/html/.env
+        bind:
+          create_host_path: false
 
   database:
     image: mariadb:10.11
@@ -26,6 +31,10 @@ services:
       - MYSQL_DATABASE=koel
       - MYSQL_USER=koel
       - MYSQL_PASSWORD=<koel_password>
+    healthcheck:
+      test: mariadb-admin ping -h 127.0.0.1 -u koel -p"$$MYSQL_PASSWORD"
+      interval: 5s
+      start_period: 5m
 
 volumes:
   db:
